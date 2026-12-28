@@ -71,7 +71,16 @@ You can also keep `docs`, `docs-urls`, `ignore` and `threshold` in `.github/docs
 3. The model [reax-1.5](https://decisionmodels.io/models) rates each passage as contradicted, outdated or ok.
 4. For each match, a second question picks the change that caused it.
 
-<!-- quality -->
+## Accuracy
+
+Measured on 28 December 2026 with the default threshold of 0.6:
+
+| Test | Result |
+| --- | --- |
+| Labelled set in [`eval/`](eval), 16 product changes, 129 passages in English and German, 39 of them outdated | 39 of 39 outdated passages found, 1 current passage flagged by mistake |
+| Six merged pull requests that did not touch the docs ([vite#24579](https://github.com/vitejs/vite/pull/24579), [vitest#12398](https://github.com/vitest-dev/vitest/pull/12398), [eslint#21749](https://github.com/eslint/eslint/pull/21749), [fastify#7466](https://github.com/fastify/fastify/pull/7466), [undici#6367](https://github.com/nodejs/undici/pull/6367), [playwright#45020](https://github.com/microsoft/playwright/pull/45020)), 1,440 passages | 2 passages flagged |
+
+We wrote the labelled set ourselves and its wording is clear. Expect lower numbers on your own docs. Run it with `npm run eval`, or check any public pull request with `node eval/real-prs.mjs`.
 
 ## Limits
 
