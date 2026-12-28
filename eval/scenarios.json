@@ -1,0 +1,152 @@
+[
+ {
+  "id": "billing-rename",
+  "change": "## 4.2.0\n- Settings > Billing is now called Settings > Plan & invoices\n- Invoices can be downloaded as PDF or CSV\n- The free trial is now 7 days (was 14 days)\n- Fixed a crash when opening the audit log on Safari",
+  "doc": "# Billing and invoices\n\nYour free trial lasts 14 days and does not need a credit card.\n\nTo see past payments, open Settings > Billing.\n\nOnly workspace owners can see payments.\n\nClick an invoice to open it.\n\nInvoices are available as PDF only.\n\nWe send a reminder three days before each renewal.\n\nYou can cancel at any time and keep access until the end of the paid period.\n\nThe audit log records every plan change.",
+  "staleText": [
+   "Your free trial lasts 14 days and does not need a credit card.",
+   "To see past payments, open Settings > Billing.",
+   "Invoices are available as PDF only."
+  ]
+ },
+ {
+  "id": "api-ratelimit",
+  "change": "diff --git a/src/limits.ts b/src/limits.ts\n--- a/src/limits.ts\n+++ b/src/limits.ts\n@@ -3,8 +3,8 @@ export const limits = {\n-  requestsPerMinute: 600,\n+  requestsPerMinute: 300,\n   burst: 50,\n-  maxPageSize: 500,\n+  maxPageSize: 100,\ndiff --git a/src/auth.ts b/src/auth.ts\n--- a/src/auth.ts\n+++ b/src/auth.ts\n@@ -10,7 +10,7 @@ export function readKey(req) {\n-  return req.query.api_key;\n+  return req.headers['x-api-key'];",
+  "doc": "# API limits\n\nEach key can send up to 600 requests per minute.\n\nShort bursts of 50 requests are allowed.\n\nWhen you exceed the limit, the API answers with HTTP 429.\n\nList endpoints return up to 500 items per page.\n\nUse the cursor parameter to get the next page.\n\nPass your key in the api_key query parameter.\n\nKeys can be revoked in the dashboard at any time.\n\nAll endpoints use HTTPS.",
+  "staleText": [
+   "Each key can send up to 600 requests per minute.",
+   "List endpoints return up to 500 items per page.",
+   "Pass your key in the api_key query parameter."
+  ]
+ },
+ {
+  "id": "cli-flag",
+  "change": "- `acme deploy`: flag --env was renamed to --target\n- `acme deploy` now asks for confirmation before deploying to production; pass --yes to skip\n- Node 18 is no longer supported. The CLI needs Node 20 or later",
+  "doc": "# Deploy with the CLI\n\nInstall Node 18 or later before you start.\n\nRun npm install -g @acme/cli to install the CLI.\n\nSign in once with acme login.\n\nRun acme deploy --env staging to deploy to staging.\n\nRun acme deploy --env production and the release goes live immediately without any prompt.\n\nUse acme logs to follow the output.\n\nThe CLI stores its settings in ~/.acme/config.json.\n\nRun acme --help to list all commands.",
+  "staleText": [
+   "Install Node 18 or later before you start.",
+   "Run acme deploy --env staging to deploy to staging.",
+   "Run acme deploy --env production and the release goes live immediately without any prompt."
+  ]
+ },
+ {
+  "id": "sso-plan",
+  "change": "Release notes 12 November\n- SAML SSO moved from Enterprise to the Business plan\n- SCIM provisioning remains an Enterprise feature\n- New: passkeys for all plans\n- SMS codes were removed as a second factor",
+  "doc": "# Sign-in and security\n\nSAML single sign-on is only available on the Enterprise plan.\n\nSCIM provisioning needs the Enterprise plan.\n\nAs a second factor you can choose an authenticator app or SMS codes.\n\nAdmins can require a second factor for every member.\n\nSessions expire after 30 days without activity.\n\nYou can sign in with Google or with your email address.\n\nPasskeys work on every plan.\n\nAsk your workspace admin if you are locked out.",
+  "staleText": [
+   "SAML single sign-on is only available on the Enterprise plan.",
+   "As a second factor you can choose an authenticator app or SMS codes."
+  ]
+ },
+ {
+  "id": "already-updated",
+  "change": "- Export moved from the Reports menu to the new Data tab\n- Exports are now kept for 30 days instead of 7",
+  "doc": "# Export your data\n\nOpen the Data tab and choose Export.\n\nSelect a date range and a file format.\n\nExports are kept for 30 days.\n\nAfter 7 days the export is deleted, so download it in time.\n\nLarge exports can take several minutes.\n\nWe email you a link when the file is ready.\n\nThe Reports menu shows charts for the last 12 months.\n\nCSV files use UTF-8.",
+  "staleText": [
+   "After 7 days the export is deleted, so download it in time."
+  ]
+ },
+ {
+  "id": "unrelated-refactor",
+  "change": "diff --git a/src/db/pool.ts b/src/db/pool.ts\n--- a/src/db/pool.ts\n+++ b/src/db/pool.ts\n@@ -1,6 +1,6 @@ createPool\n-  const pool = new Pool({ max: 10 });\n+  const pool = new Pool({ max: 20, idleTimeoutMillis: 30000 });\ndiff --git a/src/ui/Button.tsx b/src/ui/Button.tsx\n--- a/src/ui/Button.tsx\n+++ b/src/ui/Button.tsx\n@@ -8,5 +8,5 @@ export const Button\n-  className=\"px-3 py-2 rounded\"\n+  className=\"px-4 py-2 rounded-lg\"",
+  "doc": "# Invite your team\n\nOpen Members and click Invite.\n\nEnter one or more email addresses.\n\nChoose the role Admin, Editor or Viewer.\n\nInvitations are valid for 7 days.\n\nClick the Save button to store your changes.\n\nYou can remove a member at any time.\n\nUp to 10 people can edit a page at the same time.\n\nViewers cannot change content.",
+  "staleText": []
+ },
+ {
+  "id": "webhook-sign",
+  "change": "feat(webhooks): sign payloads with HMAC-SHA256\nWebhook requests now carry the header X-Acme-Signature-256. The old X-Acme-Signature header (SHA-1) is gone.\nFailed deliveries are retried 8 times over 24 hours instead of 3 times over one hour.\nWebhook endpoints must use HTTPS. Plain HTTP endpoints are rejected.",
+  "doc": "# Webhooks\n\nWe send a POST request with a JSON body for every event.\n\nCheck the X-Acme-Signature header to verify that a request is from us.\n\nThe signature is a SHA-1 HMAC of the raw body.\n\nAnswer with a 2xx status within 10 seconds.\n\nIf your endpoint fails, we retry 3 times within an hour.\n\nEndpoints can use HTTP or HTTPS.\n\nEvery event has a unique id, so you can ignore duplicates.\n\nYou can add up to 20 endpoints.\n\nSelect the events you want to receive when you create an endpoint.",
+  "staleText": [
+   "Check the X-Acme-Signature header to verify that a request is from us.",
+   "The signature is a SHA-1 HMAC of the raw body.",
+   "If your endpoint fails, we retry 3 times within an hour.",
+   "Endpoints can use HTTP or HTTPS."
+  ]
+ },
+ {
+  "id": "mobile-app",
+  "change": "Version 8.0\n- Offline mode: notes can now be edited without a connection and sync later\n- The Share button moved from the top bar into the ••• menu\n- Android 9 is no longer supported, minimum is Android 11\n- Dark mode follows the system setting",
+  "doc": "# Mobile app\n\nThe app runs on Android 9 or newer.\n\nThe app is available in the App Store and on Google Play.\n\nYou need an internet connection to edit notes.\n\nTap Share in the top bar to send a note to someone.\n\nShared notes can be read without an account.\n\nPull down to refresh the list.\n\nAttach photos up to 25 MB.\n\nYou can lock the app with your fingerprint.",
+  "staleText": [
+   "The app runs on Android 9 or newer.",
+   "You need an internet connection to edit notes.",
+   "Tap Share in the top bar to send a note to someone."
+  ]
+ },
+ {
+  "id": "storage-price",
+  "change": "Pricing update effective today\n- Team plan: 12 USD per user and month (previously 10 USD)\n- Storage on the Team plan doubles from 100 GB to 200 GB\n- Annual billing still saves 20 percent",
+  "doc": "# Plans\n\nThe Team plan costs 10 USD per user per month.\n\nIt includes 100 GB of storage.\n\nPay yearly and save 20 percent.\n\nThe Free plan is limited to three users.\n\nStudents get the Team plan for free after verification.\n\nPrices do not include VAT.\n\nYou can switch plans at any time.\n\nContact sales for the Enterprise plan.",
+  "staleText": [
+   "The Team plan costs 10 USD per user per month.",
+   "It includes 100 GB of storage."
+  ]
+ },
+ {
+  "id": "sdk-python",
+  "change": "diff --git a/acme/client.py b/acme/client.py\n--- a/acme/client.py\n+++ b/acme/client.py\n@@ -12,9 +12,9 @@ class Client:\n-    def __init__(self, token, timeout=10):\n+    def __init__(self, api_key, timeout=30):\n@@ -40,7 +40,7 @@ class Client:\n-    def list_users(self, page=1):\n+    def iter_users(self):\n         \"\"\"Iterate over all users.\"\"\"",
+  "doc": "# Python SDK\n\nInstall the SDK with pip install acme.\n\nCreate a client with Client(token=\"...\").\n\nRequests time out after 10 seconds by default.\n\nCall client.list_users(page=2) to get the second page of users.\n\nThe SDK supports Python 3.10 and newer.\n\nErrors raise acme.AcmeError.\n\nSet the environment variable ACME_BASE_URL to use another server.\n\nThe SDK is open source under the MIT license.",
+  "staleText": [
+   "Create a client with Client(token=\"...\").",
+   "Requests time out after 10 seconds by default.",
+   "Call client.list_users(page=2) to get the second page of users."
+  ]
+ },
+ {
+  "id": "de-einstellungen",
+  "change": "Version 5.1\n- Der Menüpunkt „Team“ heißt jetzt „Mitglieder & Rollen“\n- Neue Rolle „Prüfer“: darf kommentieren, aber nicht bearbeiten\n- Einladungen laufen nach 3 statt nach 14 Tagen ab",
+  "doc": "# Mitglieder einladen\n\nÖffnen Sie Einstellungen > Team.\n\nKlicken Sie auf „Einladen“ und geben Sie die E-Mail-Adresse ein.\n\nDie Einladung ist 14 Tage gültig.\n\nEs gibt zwei Rollen: Administrator und Bearbeiter.\n\nNur Administratoren können Mitglieder entfernen.\n\nJedes Mitglied braucht eine eigene E-Mail-Adresse.\n\nSie können eine Einladung jederzeit zurückziehen.\n\nDie Rechnung geht an den Inhaber des Kontos.",
+  "staleText": [
+   "Öffnen Sie Einstellungen > Team.",
+   "Die Einladung ist 14 Tage gültig.",
+   "Es gibt zwei Rollen: Administrator und Bearbeiter."
+  ]
+ },
+ {
+  "id": "de-shop",
+  "change": "Änderungen im Release 2026.11\n- Rücksendungen sind jetzt 30 Tage möglich (bisher 14 Tage)\n- Zahlung per Nachnahme wurde entfernt\n- Bestellübersicht zeigt zusätzlich die Sendungsnummer",
+  "doc": "# Häufige Fragen zur Bestellung\n\nSie können Artikel innerhalb von 14 Tagen zurücksenden.\n\nWir akzeptieren Kreditkarte, PayPal und Nachnahme.\n\nDie Lieferung dauert zwei bis vier Werktage.\n\nDen Status sehen Sie in der Bestellübersicht.\n\nDas Rücksendeetikett liegt dem Paket bei.\n\nDie Erstattung erfolgt auf dem ursprünglichen Zahlungsweg.\n\nEine Lieferung an Packstationen ist möglich.\n\nÄnderungen an der Lieferadresse sind vor dem Versand möglich.",
+  "staleText": [
+   "Sie können Artikel innerhalb von 14 Tagen zurücksenden.",
+   "Wir akzeptieren Kreditkarte, PayPal und Nachnahme."
+  ]
+ },
+ {
+  "id": "feature-removed",
+  "change": "- Removed the legacy editor. All pages open in the block editor\n- Removed the import from Evernote\n- Import from Notion now keeps comments",
+  "doc": "# Import and edit pages\n\nImport your notes from Evernote, Notion or Markdown files.\n\nTo go back to the legacy editor, open the page menu and choose Switch editor.\n\nComments are not included when you import from Notion.\n\nImported pages appear in the Inbox folder.\n\nType / to insert a block.\n\nDrag a block by its handle to move it.\n\nMarkdown files can be up to 10 MB.\n\nThe page history keeps every version for 90 days.",
+  "staleText": [
+   "Import your notes from Evernote, Notion or Markdown files.",
+   "To go back to the legacy editor, open the page menu and choose Switch editor.",
+   "Comments are not included when you import from Notion."
+  ]
+ },
+ {
+  "id": "default-change",
+  "change": "fix(config): new projects are private by default\nNew projects are created with visibility \"private\". Existing projects keep their setting.\nThe variable ACME_LOG now accepts debug, info, warn and error. \"verbose\" was removed.",
+  "doc": "# Projects\n\nNew projects are visible to everyone in your organisation unless you change it.\n\nChange the visibility in the project settings.\n\nSet ACME_LOG=verbose to get detailed log output.\n\nA project can have several environments.\n\nArchived projects are read-only.\n\nProject names must be unique.\n\nDeleting a project cannot be undone.\n\nEvery project has its own API keys.",
+  "staleText": [
+   "New projects are visible to everyone in your organisation unless you change it.",
+   "Set ACME_LOG=verbose to get detailed log output."
+  ]
+ },
+ {
+  "id": "near-miss-numbers",
+  "change": "- Maximum upload size for videos raised from 2 GB to 5 GB\n- Workspaces can now have 50 custom fields (was 20)",
+  "doc": "# Limits\n\nVideos can be up to 2 GB.\n\nImages can be up to 20 MB.\n\nYou can create up to 20 custom fields per workspace.\n\nA workspace can have up to 20 guests.\n\nAudio files can be up to 500 MB.\n\nFile names can have up to 255 characters.\n\nUploads resume after a lost connection.\n\nThere is no limit on the number of folders.",
+  "staleText": [
+   "Videos can be up to 2 GB.",
+   "You can create up to 20 custom fields per workspace."
+  ]
+ },
+ {
+  "id": "region",
+  "change": "- EU data residency is now available on all paid plans\n- Backups are kept for 35 days (previously 30)\n- Status page moved to status.acme.dev",
+  "doc": "# Data and hosting\n\nEU data residency is reserved for Enterprise customers.\n\nWe keep backups for 30 days.\n\nCheck status.acme.com for incidents.\n\nData is encrypted in transit and at rest.\n\nWe test restores every quarter.\n\nYou can request a copy of your data at any time.\n\nOur support answers on weekdays.\n\nDeleted accounts are erased after 30 days.",
+  "staleText": [
+   "EU data residency is reserved for Enterprise customers.",
+   "We keep backups for 30 days.",
+   "Check status.acme.com for incidents."
+  ]
+ }
+]

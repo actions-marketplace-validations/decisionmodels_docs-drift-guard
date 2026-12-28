@@ -1,0 +1,37 @@
+name: Docs Drift Guard
+description: Finds documentation and help center passages that a pull request makes outdated, and comments with the exact line.
+author: Decision Models
+branding: { icon: book-open, color: green }
+inputs:
+  api-key:
+    description: Decision Models API key (https://decisionmodels.io/login). Store it as a repository secret.
+    required: true
+  github-token:
+    description: Token used to read the repository and write the comment.
+    default: ${{ github.token }}
+  docs:
+    description: Documentation files, one glob per line. Default is README.md and Markdown in docs, doc, documentation, help and content.
+  docs-urls:
+    description: Public documentation pages or sitemap.xml URLs, one per line.
+  ignore:
+    description: Documentation files to leave out, one glob per line.
+  threshold:
+    description: Report passages with at least this drift probability (0 to 1).
+    default: ''
+  max-pages:
+    description: Largest number of documentation pages to read.
+    default: '100'
+  comment:
+    description: Write a pull request comment when something is found (true or false).
+    default: 'true'
+  fail-on-drift:
+    description: Fail the job when a passage looks out of date (true or false).
+    default: 'false'
+  pull-request:
+    description: Pull request number. Only needed outside of pull_request events.
+outputs:
+  findings:
+    description: Number of passages that look out of date.
+runs:
+  using: node24
+  main: index.mjs
