@@ -23,6 +23,9 @@ on: pull_request
 permissions:
   contents: read
   pull-requests: write
+concurrency:
+  group: docs-drift-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 jobs:
   docs-drift:
     runs-on: ubuntu-latest
@@ -32,7 +35,7 @@ jobs:
           api-key: ${{ secrets.DECISIONMODELS_API_KEY }}
 ```
 
-No checkout step is needed. The Action reads the docs of the pull request through the GitHub API.
+`concurrency` stops the check of an older commit when you push again. Without it, two quick pushes can create two comments. No checkout step is needed. The Action reads the docs of the pull request through the GitHub API.
 
 ## Check a help center outside the repository
 

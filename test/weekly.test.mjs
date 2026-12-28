@@ -41,6 +41,11 @@ test('long blocks, long lines and long sentences are compared in parts, nothing 
   const long = `The supported formats are ${Array.from({ length: 90 }, (_, i) => `format${i}`).join(', ')}, and your free trial lasts 14 days.`;
   assert.match(splitDoc(long).at(-1).text, /trial lasts 14 days\.$/); assert.match(parseNotes(long).at(-1).text, /trial lasts 14 days\.$/); assert.ok(splitDoc(long).every((u) => u.text.length <= 600 && u.context));
 });
+test('a short end of a very long sentence stays in the comparison', async () => {
+  const { splitDoc, wrap } = await import('../lib/engine.mjs');
+  for (let n = 560; n < 680; n++) { const t = `${'option '.repeat(120).slice(0, n)} and it is off.`, u = splitDoc(t).map((x) => x.text); assert.equal(u.join(' ').replace(/\s/g, ''), t.replace(/\s/g, '')); assert.ok(u.every((x) => x.length <= 600 && x.length >= 8)); }
+  assert.ok(wrap('x'.repeat(5000), 400).every((x) => x.length <= 400));
+});
 test('releases of the week are read over several pages', async () => {
   const at = '2026-12-27T00:00:00Z', pages = [], gh = makeGitHub({ fetchImpl: async (u) => { const p = Number(new URL(u).searchParams.get('page')); pages.push(p); return new Response(JSON.stringify(Array.from({ length: 100 }, (_, i) => ({ name: `r${p}-${i}`, published_at: p < 3 ? at : '2026-01-01T00:00:00Z' })))); } });
   const l = await gh.releases(o, '2026-12-21'); assert.equal(l.length, 200); assert.deepEqual(pages, [1, 2, 3]); assert.equal(l.more, false);
