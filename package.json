@@ -1,1 +1,1 @@
-{"name":"docs-drift-guard","version":"1.0.0","private":true,"type":"module","license":"MIT","scripts":{"test":"node --test test/","eval":"node eval/run.mjs"},"engines":{"node":">=22"}}
+{"name":"docs-drift-guard","version":"1.0.1","private":true,"type":"module","license":"MIT","scripts":{"test":"node --test","eval":"node eval/run.mjs"},"engines":{"node":">=22"}}

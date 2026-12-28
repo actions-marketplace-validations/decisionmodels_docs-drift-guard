@@ -32,6 +32,8 @@ inputs:
 outputs:
   findings:
     description: Number of passages that look out of date.
+  status:
+    description: drift, clear, partial, unread, no-docs, no-change or no-match.
 runs:
   using: node24
   main: index.mjs

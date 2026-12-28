@@ -60,15 +60,24 @@ The pages must be public and readable without JavaScript. The Action respects `r
 | `github-token` | `github.token` | Token to read the repository and write the comment |
 | `pull-request` | | Pull request number, for runs outside of `pull_request` events |
 
-The output `findings` holds the number of outdated passages.
+Outputs: `findings` is the number of outdated passages. `status` is `drift`, `clear`, `partial` (some pages could not be read or were over the limit), `unread` (no page could be read), `no-docs`, `no-change` or `no-match` (no passage shares terms with the change). With `fail-on-drift: true` the job also fails on `unread`.
 
-You can also keep `docs`, `docs-urls`, `ignore` and `threshold` in `.github/docs-drift.yml`. Inputs in the workflow take precedence.
+You can also keep `docs`, `docs-urls`, `ignore` and `threshold` in `.github/docs-drift.yml`. Inputs in the workflow take precedence. The Action stops with the line number if the file cannot be read.
+
+```yaml
+docs: ["docs/**/*.{md,mdx}", "README.md"]
+docs-urls:
+  - https://help.example.com/sitemap.xml
+ignore:
+  - docs/archive/**
+threshold: 0.7
+```
 
 ## How it works
 
 1. The diff is split into single changes. Lock files, tests and docs files are left out. The title and description of the pull request are used too.
 2. The docs are split into sentences, list items, table rows and code samples. If there are more than 240, the ones that share the most specific terms with the changes are checked.
-3. The model [reax-1.5](https://decisionmodels.io/models) rates each passage as contradicted, outdated or ok.
+3. The model [reax-1.5](https://decisionmodels.io/models) compares each passage with the most closely related changes and rates it as contradicted, outdated or ok.
 4. For each match, a second question picks the change that caused it.
 
 ## Accuracy
@@ -85,6 +94,7 @@ We wrote the labelled set ourselves and its wording is clear. Expect lower numbe
 ## Limits
 
 - Results are probabilities. Please review them before you edit.
+- Matches can be missed, for example when the docs use other words than the pull request. The comment says how many passages were checked.
 - Pull requests from forks are skipped, because GitHub does not pass secrets to them.
 - If your docs and your pull requests use different languages, large doc sets may miss matches.
 - Screenshots are not checked.
