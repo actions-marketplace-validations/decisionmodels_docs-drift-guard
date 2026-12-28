@@ -41,3 +41,9 @@ test('checkDrift returns findings with their reason', async () => {
   const r = await checkDrift({ units: splitDoc('Trial is 14 days.\n\nAll good here.', 'a.md'), changes: parseChange('- Other thing\n- Trial is 7 days'), client });
   assert.equal(r.findings.length, 1); assert.equal(r.findings[0].status, 'contradicted'); assert.equal(r.findings[0].change.text, 'Trial is 7 days'); assert.equal(r.findings[0].drift, 0.9);
 });
+test('sentences keep their list item, tables their header as context', () => {
+  const u = splitDoc('# O\n\nOptions:\n\n- **pipelining** Number of requests. Has no effect with HTTP/2.\n\n| Plan | Price |\n|---|---|\n| Team | 10 USD |');
+  const s = u.find((x) => x.text.startsWith('Has no effect')); assert.match(s.context, /^Options: pipelining Number of requests/);
+  assert.equal(u.find((x) => x.text.startsWith('Team')).context, 'Table columns: Plan · Price');
+  assert.equal(splitDoc('One single sentence here.')[0].context, undefined);
+});

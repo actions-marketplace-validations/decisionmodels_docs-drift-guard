@@ -34,3 +34,9 @@ test('documentation-only pull requests are not checked', async () => {
   const r = await checkPullRequest({ gh: gh('diff --git a/docs/a.md b/docs/a.md\n@@ -1 +1 @@\n-x 14\n+x 7'), o: { owner: 'a', repo: 'b' }, number: 1, client, config: cfg });
   assert.equal(r.onlyDocs, true); assert.equal(r.findings.length, 0);
 });
+test('GitHub reads are repeated after a broken answer, writes are not', async () => {
+  const { makeGitHub } = await import('../lib/github.mjs');
+  let n = 0; const f = async () => (++n === 1 ? new Response('{"a":') : new Response('{"a":1}'));
+  assert.deepEqual(await makeGitHub({ fetchImpl: f }).call('/x'), { a: 1 });
+  let m = 0; await assert.rejects(makeGitHub({ fetchImpl: async () => { m++; throw new TypeError('x'); } }).call('/x', { method: 'POST', body: {} })); assert.equal(m, 1);
+});
