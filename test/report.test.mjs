@@ -34,6 +34,22 @@ test('no docs, over the limit, no related passage and docs-only have their own w
   assert.equal(stateOf(r), 'no-match'); assert.match(renderComment(o, r), /None of the 241 passages/);
   assert.equal(stateOf(await run('docs: docs/*.md', { client: never, gh: ghWith({ 'docs/a.md': text }, 'diff --git a/docs/a.md b/docs/a.md\n@@ -1 +1 @@\n-old text here\n+new text here') })), 'no-change');
 });
+test('page limits, large files and GitHub errors are counted, never hidden', async () => {
+  const two = await run('docs-urls: [https://h.example/a, https://h.example/b, https://h.example/a]', { reader: reader([]), maxPages: 1 });
+  assert.equal(stateOf(two), 'partial'); assert.equal(two.skipped, 1); assert.match(renderComment(o, two), /1 page was over the page limit/);
+  const full = await run('docs: docs/*.md\ndocs-urls: https://h.example/a', { gh: ghWith({ 'docs/a.md': 'Your trial lasts seven days.' }), reader: reader([]), maxPages: 1 }); assert.equal(full.skipped, 1); assert.equal(stateOf(full), 'partial');
+  const g = ghWith({ 'docs/a.md': 'Your trial lasts seven days.' }); g.tree = async () => ({ truncated: true, files: [{ path: 'docs/a.md', size: 10 }, { path: 'docs/big.md', size: 6e5 }] });
+  const big = await run('docs: docs/*.md', { gh: g }); assert.equal(stateOf(big), 'partial'); assert.equal(big.failed.length, 2);
+});
+test('GraphQL answers with errors: docs are reported, settings stop, missing files are fine', async () => {
+  const { makeGitHub } = await import('../lib/github.mjs');
+  const api = (d) => makeGitHub({ fetchImpl: async () => new Response(JSON.stringify(d)) });
+  const f = await api({ data: { repository: { f0: { text: 'x', isBinary: false }, f1: null, f2: null } }, errors: [{ message: 'timeout', path: ['repository', 'f1'] }] }).files(o, 'H', ['a.md', 'b.md', 'c.md']);
+  assert.deepEqual(f.map((x) => x.path), ['a.md']); assert.deepEqual(f.failed, ['b.md']);
+  await assert.rejects(api({ data: { repository: { f0: null } }, errors: [{ message: 'x', path: ['repository', 'f0'] }] }).file(o, 'H', 's.yml'), /could not be read/);
+  await assert.rejects(api({ data: { repository: { f0: null } }, errors: [{ message: 'x' }] }).file(o, 'H', 's.yml'), /could not be read/);
+  assert.equal(await api({ data: { repository: { f0: null } } }).file(o, 'H', 's.yml'), null);
+});
 test('settings: quotes, braces, comments and lists over several lines', () => {
   const m = (y) => matcher(parseConfig(y).docs);
   for (const y of ['docs: ["docs/**/*.{md,mdx}"]', "docs: ['docs/**/*.{md,mdx}', README.md] # both", 'docs: [docs/**/*.{md,mdx}]', 'docs:\n  - "docs/**/*.{md,mdx}"', 'docs:\n- docs/**/*.{md,mdx} # guide', 'docs: [\n  "docs/**/*.{md,mdx}",\n  "README.md"\n]', '---\ndocs: "docs/**/*.{md,mdx}"\r\n']) { assert.ok(m(y)('docs/guide.md') && m(y)('docs/x/guide.mdx'), y); assert.ok(!m(y)('src/a.js')); }
