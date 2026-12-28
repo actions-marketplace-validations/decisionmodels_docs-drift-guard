@@ -2,7 +2,7 @@ import { readFileSync, appendFileSync } from 'node:fs';
 import { makeClient, ApiError } from './lib/engine.mjs';
 import { makeGitHub } from './lib/github.mjs';
 import { makeReader } from './lib/web.mjs';
-import { checkPullRequest, parseConfig, renderComment, stateOf, TITLES, MARKER } from './lib/run.mjs';
+import { checkPullRequest, parseConfig, renderComment, stateOf, gaps, TITLES, MARKER } from './lib/run.mjs';
 
 const input = (n) => (process.env[`INPUT_${n.toUpperCase()}`] || '').trim();
 const list = (n) => input(n).split(/\n/).map((s) => s.trim()).filter(Boolean);
@@ -29,10 +29,12 @@ async function main() {
   const body = renderComment(o, r), state = stateOf(r);
   for (const f of r.findings) if (f.line) console.log(`::warning file=${f.path.replace(/[,:%\r\n]/g, '')},line=${f.line},title=Docs drift ${Math.round(f.drift * 100)}%25::${f.text.replace(/%/g, '%25')}`);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, body + '\n');
-  output('findings', r.findings.length); output('status', state);
+  output('findings', r.findings.length); output('status', state); output('complete', !gaps(r) && !['unread', 'no-docs'].includes(state));
   console.log(`${r.findings.length} findings, ${r.stats.checked} passages checked on ${r.pages} pages, ${client.usage.inputTokens} input tokens.`);
-  if (['unread', 'no-docs', 'partial'].includes(state)) say('warning', `Docs drift: ${TITLES[state](r)}.${[...r.failed.map((f) => [f.url, f.why]), ...r.missing.map((m) => [m.name, m.why])].slice(0, 5).map(([a, b]) => ` ${a}: ${b}`).join('')}${state === 'no-docs' ? ' Set the input "docs" or "docs-urls".' : ''}`);
-  if (input('comment') !== 'false') await gh.upsertComment(o, number, MARKER, body, !r.findings.length).catch((e) => say('warning', `Comment not written: ${e.message}. The workflow needs "pull-requests: write".`));
+  if (gaps(r) || state === 'no-docs') say('warning', `Docs drift: ${TITLES[state](r)}.${[...r.failed.map((f) => [f.url, f.why]), ...r.missing.map((m) => [m.name, m.why])].slice(0, 5).map(([a, b]) => ` ${a}: ${b}`).join('')}${state === 'no-docs' ? ' Set the input "docs" or "docs-urls".' : ''}`);
+  const latest = input('comment') !== 'false' ? (await gh.pull(o, number)).head.sha : r.sha; // a newer push has its own run
+  if (input('comment') !== 'false' && latest !== r.sha) console.log('The pull request has newer commits. Their run writes the comment.');
+  else if (input('comment') !== 'false') await gh.upsertComment(o, number, MARKER, body, !r.findings.length).catch((e) => say('warning', `Comment not written: ${e.message}. The workflow needs "pull-requests: write".`));
   if (input('fail-on-drift') === 'true' && r.findings.length) { say('error', `${r.findings.length} documentation passages look out of date.`); process.exitCode = 1; }
   if (input('fail-on-drift') === 'true' && state === 'unread') { say('error', 'The documentation could not be read, so this pull request was not checked.'); process.exitCode = 1; }
 }

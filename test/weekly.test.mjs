@@ -32,3 +32,22 @@ test('a very large pull request: files without returned changes make the check i
   Object.assign(gh, { tree: base(0).tree, files: base(0).files });
   const r = await checkPullRequest({ gh, o, number: 1, client, config }); assert.equal(stateOf(r), 'partial'); assert.match(renderComment(o, r), /only part could be checked[\s\S]*src\/huge\.js: GitHub does not return/);
 });
+test('long blocks, long lines and long sentences are compared in parts, nothing is cut off', async () => {
+  const { parseDiff, parseNotes, splitDoc } = await import('../lib/engine.mjs');
+  const block = (v, t) => [...Array.from({ length: 35 }, (_, i) => `  setting${i}: '${v} option value ${i}',`), `  trialDays: ${t},`];
+  const c = parseDiff(['diff --git a/src/c.ts b/src/c.ts', '@@ -1,36 +1,36 @@', ...block('old', 14).map((l) => `-${l}`), ...block('new', 7).map((l) => `+${l}`)].join('\n'));
+  const last = c.at(-1); assert.match(last.before, /trialDays: 14,$/); assert.match(last.after, /trialDays: 7,$/); assert.ok(c.every((x) => !x.text.includes('…'))); for (let i = 0; i < 35; i++) assert.ok(c.some((x) => x.before.includes(`setting${i}:`) && x.after.includes(`setting${i}:`)));
+  const one = parseDiff(`diff --git a/a.js b/a.js\n@@ -1 +1 @@\n+${'word '.repeat(900)}trialDays: 7`); assert.match(one.at(-1).after, /trialDays: 7$/);
+  const long = `The supported formats are ${Array.from({ length: 90 }, (_, i) => `format${i}`).join(', ')}, and your free trial lasts 14 days.`;
+  assert.match(splitDoc(long).at(-1).text, /trial lasts 14 days\.$/); assert.match(parseNotes(long).at(-1).text, /trial lasts 14 days\.$/); assert.ok(splitDoc(long).every((u) => u.text.length <= 600 && u.context));
+});
+test('releases of the week are read over several pages', async () => {
+  const at = '2026-12-27T00:00:00Z', pages = [], gh = makeGitHub({ fetchImpl: async (u) => { const p = Number(new URL(u).searchParams.get('page')); pages.push(p); return new Response(JSON.stringify(Array.from({ length: 100 }, (_, i) => ({ name: `r${p}-${i}`, published_at: p < 3 ? at : '2026-01-01T00:00:00Z' })))); } });
+  const l = await gh.releases(o, '2026-12-21'); assert.equal(l.length, 200); assert.deepEqual(pages, [1, 2, 3]); assert.equal(l.more, false);
+});
+test('findings and gaps together: both are visible', async () => {
+  const { gaps } = await import('../lib/run.mjs');
+  const r = await run(base(61, { pullDiff: async (_, k) => { if (k === 2) throw new GitHubError('x', 404); return diffOf(k); } })); assert.equal(stateOf(r), 'drift'); assert.equal(gaps(r), true);
+  assert.match(renderWeekly(o, r), /1 passage looks out of date, some parts not checked[\s\S]*not compared/); assert.equal(gaps(await run(base(61))), false);
+  const many = { ...r, findings: Array.from({ length: 50 }, () => ({ ...r.findings[0], text: '*'.repeat(600) })) }, t = renderWeekly(o, many); assert.ok(t.length < 65000); assert.match(t, /…and \d+ more\./);
+});

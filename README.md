@@ -60,7 +60,7 @@ The pages must be public and readable without JavaScript. The Action respects `r
 | `github-token` | `github.token` | Token to read the repository and write the comment |
 | `pull-request` | | Pull request number, for runs outside of `pull_request` events |
 
-Outputs: `findings` is the number of outdated passages. `status` is `drift`, `clear`, `partial` (some pages or changes could not be read or were over the limit), `unread` (no page could be read), `no-docs`, `no-change` or `no-match` (no passage shares terms with the change). With `fail-on-drift: true` the job also fails on `unread`.
+Outputs: `findings` is the number of outdated passages. `status` is `drift`, `clear`, `partial` (some pages or changes could not be read or were over the limit), `unread` (no page could be read), `no-docs`, `no-change` or `no-match` (no passage shares terms with the change). `complete` is `false` if some pages or changes could not be compared, also when there are findings. With `fail-on-drift: true` the job also fails on `unread`.
 
 You can also keep `docs`, `docs-urls`, `ignore` and `threshold` in `.github/docs-drift.yml`. Inputs in the workflow take precedence. The Action stops with the line number if the file cannot be read.
 
