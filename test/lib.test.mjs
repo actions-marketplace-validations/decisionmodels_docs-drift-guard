@@ -40,3 +40,16 @@ test('GitHub reads are repeated after a broken answer, writes are not', async ()
   assert.deepEqual(await makeGitHub({ fetchImpl: f }).call('/x'), { a: 1 });
   let m = 0; await assert.rejects(makeGitHub({ fetchImpl: async () => { m++; throw new TypeError('x'); } }).call('/x', { method: 'POST', body: {} })); assert.equal(m, 1);
 });
+test('public pages: every check sees the current page, an unchanged page is not sent again', async () => {
+  const http = await import('node:http'); const { makeReader } = await import('../lib/web.mjs'); const { loadUnits, parseConfig } = await import('../lib/run.mjs');
+  let days = 14, full = 0, same = 0; const srv = http.createServer((q, r) => {
+    if (q.url === '/robots.txt') { r.statusCode = 404; return r.end(); }
+    const etag = q.url === '/plain' ? undefined : `"v${days}"`; if (etag && q.headers['if-none-match'] === etag) { same++; r.statusCode = 304; return r.end(); }
+    full++; r.setHeader('content-type', 'text/html'); if (etag) r.setHeader('etag', etag); r.end(`<title>Help</title><body><p>Your free trial lasts ${days} days.</p>`);
+  }); await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  const at = `http://127.0.0.1:${srv.address().port}`, m = new Map(), cache = { get: (k) => m.get(k), set: (k, v) => m.set(k, v) }, reader = makeReader({ allowPrivate: true });
+  const load = async () => (await loadUnits({ gh: null, o: {}, ref: 'x', config: parseConfig(`docs-urls: [${at}/tagged, ${at}/plain]`), maxPages: 9, reader, cache })).units.map((u) => u.text);
+  assert.deepEqual(await load(), Array(2).fill('Your free trial lasts 14 days.')); assert.deepEqual([full, same], [2, 0]);
+  assert.deepEqual(await load(), Array(2).fill('Your free trial lasts 14 days.')); assert.deepEqual([full, same], [3, 1]);
+  days = 7; assert.deepEqual(await load(), Array(2).fill('Your free trial lasts 7 days.')); srv.close();
+});
