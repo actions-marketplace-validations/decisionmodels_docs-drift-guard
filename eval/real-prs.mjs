@@ -13,7 +13,7 @@ async function one(x) {
   const base = (await gh.call(`/repos/${full}/compare/${pr.base.sha}...${pr.head.sha}`).catch(() => null))?.merge_base_commit?.sha || pr.base.sha;
   const docs = await loadUnits({ gh, o, ref: base, config: { ...parseConfig(''), docs: DEFAULT_DOCS }, maxPages: 500, reader: null });
   const body = (pr.body || '').replace(/<!--[\s\S]*?-->/g, '').replace(/^\s*[-*]\s+\[[ xX]\].*$/gm, '').replace(/```[\s\S]*?```/g, '').replace(/https?:\/\/\S+/g, '');
-  const changes = [...parseNotes(`${pr.title}\n\n${body}`).slice(0, 15), ...parseDiff(diff, { ignore: docs.isDoc })];
+  const changes = [...parseNotes(`${pr.title}\n\n${body}`), ...parseDiff(diff, { ignore: docs.isDoc })];
   const truth = parseDiff(diff, { ignore: (f) => !docs.isDoc(f) }).filter((c) => c.before).map((c) => ({ file: c.file, before: norm(c.before) }));
   const u0 = client.usage.requests; const r = await checkDrift({ units: docs.units, changes, client, parallel: 2, maxSentences: Number(process.env.CAP || 100) });
   const hit = (f) => truth.some((t) => t.file === f.path && (t.before.includes(norm(f.text).slice(0, 80)) || norm(f.text).includes(t.before.slice(0, 60))));
