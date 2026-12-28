@@ -21,9 +21,9 @@ test('docs are split with line numbers, front matter and code', () => {
   assert.ok(u.some((x) => x.code && x.text === 'acme deploy --env x' && x.line === 9));
   assert.ok(u.some((x) => x.text === 'item link text' && x.line === 13));
 });
-test('rank keeps matching passages when there are too many', () => {
+test('rank keeps matching passages when there are too many', async () => {
   const units = Array.from({ length: 50 }, (_, i) => ({ text: i === 33 ? 'Open the billing page' : `Nothing about ${i} apples`, heading: '', path: 'x' }));
-  const r = rank(units, [{ text: 'Billing page renamed' }], 5);
+  const r = await rank(units, [{ text: 'Billing page renamed' }], 5);
   assert.equal(r.picked.length, 1); assert.equal(r.picked[0].i, 33);
 });
 test('client retries 503 and reports 401', async () => {

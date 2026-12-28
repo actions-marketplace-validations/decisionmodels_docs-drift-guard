@@ -31,7 +31,7 @@ async function main() {
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, body + '\n');
   output('findings', r.findings.length); output('status', state);
   console.log(`${r.findings.length} findings, ${r.stats.checked} passages checked on ${r.pages} pages, ${client.usage.inputTokens} input tokens.`);
-  if (['unread', 'no-docs', 'partial'].includes(state)) say('warning', `Docs drift: ${TITLES[state](r)}.${r.failed.length ? ` ${r.failed.slice(0, 5).map((f) => `${f.url}: ${f.why}`).join(' ')}` : ''}${state === 'no-docs' ? ' Set the input "docs" or "docs-urls".' : ''}`);
+  if (['unread', 'no-docs', 'partial'].includes(state)) say('warning', `Docs drift: ${TITLES[state](r)}.${[...r.failed.map((f) => [f.url, f.why]), ...r.missing.map((m) => [m.name, m.why])].slice(0, 5).map(([a, b]) => ` ${a}: ${b}`).join('')}${state === 'no-docs' ? ' Set the input "docs" or "docs-urls".' : ''}`);
   if (input('comment') !== 'false') await gh.upsertComment(o, number, MARKER, body, !r.findings.length).catch((e) => say('warning', `Comment not written: ${e.message}. The workflow needs "pull-requests: write".`));
   if (input('fail-on-drift') === 'true' && r.findings.length) { say('error', `${r.findings.length} documentation passages look out of date.`); process.exitCode = 1; }
   if (input('fail-on-drift') === 'true' && state === 'unread') { say('error', 'The documentation could not be read, so this pull request was not checked.'); process.exitCode = 1; }
